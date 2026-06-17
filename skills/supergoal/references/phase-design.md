@@ -1,127 +1,127 @@
-# Phase Design — slicing work that auto-chains cleanly
+# 阶段设计（Phase Design）—— 将工作切分为可自动串联的单元
 
-The goal of phase decomposition: hand the executor a sequence of **independently verifiable** units of work that compose into the full task. Done well, each phase has a clear "this is finished" signal and the next phase can start without re-reading the user's intent.
+阶段分解的目标：向执行器交付一系列**可独立验证**的工作单元，这些单元组合起来构成完整任务。设计得当的话，每个阶段都有明确的"已完成"信号，且下一阶段无需重新理解用户意图即可启动。
 
-## How many phases?
+## 需要多少个阶段？
 
-**Whatever the task actually needs.** Phase count is derived, not chosen. There is no fixed range and no upper cap. Use these as loose orientation, not rules:
+**任务实际需要多少就多少。** 阶段数量是推导出来的，不是选出来的。没有固定范围，也没有上限。以下仅作为粗略参考，而非规则：
 
-- **2 phases** — small change with a meaningful Polish & Harden pass at the end (one screen + harden; one API route + harden). Below this, you don't need Supergoal — just do the work.
-- **3–4 phases** — small features, single-surface changes (one screen, one API route, one migration with tests).
-- **5–7 phases** — typical features (foundation + core + integration + states/edges + polish, with a fork or two).
-- **8–12 phases** — large features, full-stack greenfield apps, complex refactors that need a safety-net + staged migration.
-- **13+ phases** — major migrations, multi-system rewrites, brownfield untangles. Don't combine just to hit a target number; combining hides dependencies.
+- **2 个阶段** —— 小型变更，末尾附带一个有意义的打磨与加固（Polish & Harden）环节（一个页面 + 加固；一个 API 路由 + 加固）。低于此规模无需使用 Supergoal —— 直接做即可。
+- **3–4 个阶段** —— 小型功能，单表面变更（一个页面、一个 API 路由、一个带测试的迁移）。
+- **5–7 个阶段** —— 典型功能（基础 + 核心 + 集成 + 状态/边界 + 打磨，可能有一两个分支）。
+- **8–12 个阶段** —— 大型功能、全栈全新应用、需要安全网 + 分阶段迁移的复杂重构。
+- **13+ 个阶段** —— 重大迁移、多系统重写、遗留系统梳理。不要为了凑数而合并；合并会掩盖依赖关系。
 
-**Two tests for whether you have the right count:**
+**判断阶段数量是否合适的两项测试：**
 
-1. **Each phase is independently verifiable.** It builds, typechecks, lints, and tests on its own; you could ship it as a partial increment. If a phase only makes sense once the next one is also done, merge them.
-2. **Each phase delivers one coherent thing.** If you can't write its name in five words without using "and", you're packing two phases into one — split.
+1. **每个阶段可独立验证。** 它能独立构建、通过类型检查、通过 lint 和测试；你可以将其作为部分增量发布。如果一个阶段只有等下一阶段完成后才有意义，那就合并它们。
+2. **每个阶段交付一件连贯的事。** 如果你无法用五个词写出阶段名称且不用"和"，说明你塞了两个阶段进去 —— 拆分。
 
-If you find yourself counting phases and trying to stay in some range, you're optimizing the wrong thing. Derive the count from the work; let it be 4 if that's right, 14 if that's right.
+如果你发现自己正在数阶段并试图保持在某个范围内，那你优化错了方向。让阶段数量从工作内容中自然推导出来；4 个合适就 4 个，14 个合适就 14 个。
 
-## Phase shapes that work
+## 有效的阶段形态
 
-### The standard 5-phase shape (feature work)
+### 标准五阶段形态（功能开发）
 
-1. **Foundation** — types, schemas, migrations, scaffolding. Builds but doesn't ship behavior.
-2. **Core mechanic** — the central thing the feature does, working for the golden path.
-3. **Integration** — wire into existing surfaces (routes, navigation, auth checks, etc.).
-4. **States & edges** — loading, empty, error, unauthorized, offline; edge inputs.
-5. **Polish & Harden** — copy, a11y, perf, security review, regression sweep, final QA.
+1. **基础（Foundation）** —— 类型、schema、迁移、脚手架。能构建，但不交付行为。
+2. **核心机制（Core mechanic）** —— 功能的核心行为，针对黄金路径可用。
+3. **集成（Integration）** —— 接入现有表面（路由、导航、鉴权检查等）。
+4. **状态与边界（States & edges）** —— 加载中、空状态、错误、未授权、离线；边界输入。
+5. **打磨与加固（Polish & Harden）** —— 文案、无障碍（a11y）、性能、安全审查、回归扫描、最终 QA。
 
-### Brownfield refactor shape
+### 遗留系统重构形态
 
-1. **Safety net** — add characterization tests if coverage is thin.
-2. **Extract** — pull out the abstractions you want without changing behavior.
-3. **Migrate** — move callers to the new shape, one cluster at a time.
-4. **Delete** — remove the old code.
-5. **Polish & Harden** — final sweep.
+1. **安全网（Safety net）** —— 如果覆盖率不足，先补充特征测试（characterization tests）。
+2. **提取（Extract）** —— 提取你想要的抽象，但不改变行为。
+3. **迁移（Migrate）** —— 逐个将调用方迁移到新形态。
+4. **删除（Delete）** —— 移除旧代码。
+5. **打磨与加固（Polish & Harden）** —— 最终扫描。
 
-### UI redesign shape
+### UI 重设计形态
 
-1. **Tokens & primitives** — design tokens, base components.
-2. **Layout** — page shells, navigation, responsive grid.
-3. **Content surfaces** — the actual screens, in order of prominence.
-4. **Interactions** — animations, micro-interactions, state transitions.
-5. **Polish & Harden** — a11y, contrast, copy, dark mode, motion-reduced, edge widths.
+1. **令牌与原子（Tokens & primitives）** —— 设计令牌（design tokens）、基础组件。
+2. **布局（Layout）** —— 页面外壳、导航、响应式网格。
+3. **内容表面（Content surfaces）** —— 实际页面，按重要性排序。
+4. **交互（Interactions）** —— 动画、微交互、状态过渡。
+5. **打磨与加固（Polish & Harden）** —— 无障碍、对比度、文案、深色模式、减弱动画、边界宽度。
 
-## Acceptance criteria — the test of a good phase
+## 验收标准 —— 好阶段的试金石
 
-Each phase's acceptance criteria should be:
+每个阶段的验收标准应当：
 
-- **Observable in the transcript** — "build succeeds" is good; "feels right" is not
-- **Atomic** — one fact per criterion
-- **Falsifiable** — you can say yes or no, not "kind of"
-- **Tied to commands or evidence** — `npm test` output, a file existing, a screenshot diff
+- **可在对话记录中观察到** —— "构建成功" 可以；"感觉对了" 不行
+- **原子性** —— 每条标准一个事实
+- **可证伪** —— 你能说是或否，不是"差不多"
+- **与命令或证据绑定** —— `npm test` 输出、文件存在性、截图对比
 
-Bad: "User authentication works."
-Good:
-- `npm run build` succeeds with 0 errors
-- `npm run typecheck` succeeds with 0 errors
-- Tests in `tests/auth/*.test.ts` pass
-- `/api/auth/signin` returns 200 for valid credentials and 401 for invalid
-- `<SignInForm/>` renders without console errors
-- Authenticated middleware rejects requests without a session cookie
+差："用户认证工作正常。"
+好：
+- `npm run build` 成功，0 错误
+- `npm run typecheck` 成功，0 错误
+- `tests/auth/*.test.ts` 中的测试通过
+- `/api/auth/signin` 对有效凭证返回 200，对无效凭证返回 401
+- `<SignInForm/>` 渲染无控制台错误
+- 认证中间件拒绝无 session cookie 的请求
 
-## Cleanliness (grep-checked at VERIFY)
+## 整洁度（Cleanliness，在 VERIFY 时通过 grep 检查）
 
-Every phase's VERIFY block reports three grep-based counts against the complete set of added/new lines since the baseline — `bash <run-root>/repo-state.sh added-lines <Baseline ref>` (includes uncommitted + untracked work, not just committed; see `repo-state-comparison.md`):
+每个阶段的 VERIFY 块通过 grep 统计三个指标，针对基线以来所有新增/修改行 —— `bash <run-root>/repo-state.sh added-lines <Baseline ref>`（包含未提交 + 未追踪的改动，不只是已提交的；详见 `repo-state-comparison.md`）：
 
-- **Debug prints added** — `console.log`/`console.error` for JS/TS, `print(`/`pprint(` for Python, `print(`/`dump(` for Swift, `fmt.Println`/`log.Println` for Go (adjust per stack).
-- **Session TODO/FIXME added** — `\b(TODO|FIXME|XXX)\b` introduced in this run's diff (not pre-existing).
-- **Dead imports added** — new `import` statements with no usage in the same file.
+- **新增调试打印** —— JS/TS 中的 `console.log`/`console.error`，Python 中的 `print(`/`pprint(`，Swift 中的 `print(`/`dump(`，Go 中的 `fmt.Println`/`log.Println`（按技术栈调整）。
+- **新增会话 TODO/FIXME** —— 本次运行 diff 中引入的 `\b(TODO|FIXME|XXX)\b`（不含预先存在的）。
+- **新增死导入** —— 同一文件中未使用的新 `import` 语句。
 
-Any non-zero count is treated like a failed acceptance criterion (3-strike). If a phase legitimately needs to ship debug output (e.g., a phase building a debug overlay or a logging integration), declare it in the phase spec with:
+任何非零计数都被视为验收标准失败（3-strike 规则）。如果某个阶段确实需要交付调试输出（例如，构建调试覆盖层或日志集成阶段），在阶段规范中声明：
 
 ```
 Cleanliness override: debug prints allowed (this phase ships <component>)
 ```
 
-The override is read by the executor at VERIFY time and counts are reported but not failed. Keep overrides narrow — they're a release valve, not a default.
+执行器在 VERIFY 时读取此覆盖声明，计数仍会报告但不视为失败。保持覆盖范围狭窄 —— 它们是安全阀，不是默认设置。
 
-## Mandatory commands
+## 强制命令
 
-Every phase must include the engineering commands the agent has to run and surface output for:
+每个阶段必须包含执行器需要运行并展示输出的工程命令：
 
 ```
-- pnpm build          (must exit 0)
-- pnpm typecheck      (must exit 0)
-- pnpm lint           (must exit 0, or only pre-existing warnings)
-- pnpm test           (must exit 0, or pre-existing failures proven unrelated)
+- pnpm build          (必须退出码 0)
+- pnpm typecheck      (必须退出码 0)
+- pnpm lint           (必须退出码 0，或仅含预先存在的警告)
+- pnpm test           (必须退出码 0，或预先存在的失败已被证明无关)
 ```
 
-Adjust per stack. For iOS: `xcodebuild`, `swiftlint`, `swift test`. For Python: `uv run pytest`, `ruff check`, `mypy`.
+按技术栈调整。iOS：`xcodebuild`、`swiftlint`、`swift test`。Python：`uv run pytest`、`ruff check`、`mypy`。
 
-If a command produces too much output to surface, require a **summary line** ("Tests: 47 passed, 0 failed") plus saving the full output to a file.
+如果命令输出过多，要求提供**摘要行**（"Tests: 47 passed, 0 failed"）并将完整输出保存到文件。
 
-## Evidence required
+## 所需证据
 
-For each phase, list what the agent must print into the conversation to prove completion. The evaluator only sees the transcript. Common evidence types:
+为每个阶段列出执行器必须打印到对话中以证明完成的内容。评估器只能看到对话记录。常见证据类型：
 
-- **Command output excerpts** — last 10 lines of the test run, build summary
-- **File listings** — `ls -la` of the new files created, with sizes
-- **Diff snippets** — key changes inline, not full diffs
-- **Screenshots** — for UI phases, paths to screenshots saved during execution
-- **API responses** — `curl -X POST ... | jq` outputs for new endpoints
-- **STATE.md update** — the new content of the phase's row
+- **命令输出摘录** —— 测试运行的最后 10 行、构建摘要
+- **文件列表** —— 新建文件的 `ls -la`，含大小
+- **Diff 片段** —— 关键变更内联显示，非完整 diff
+- **截图** —— UI 阶段，执行期间保存的截图路径
+- **API 响应** —— 新端点的 `curl -X POST ... | jq` 输出
+- **STATE.md 更新** —— 阶段行的新内容
 
-## Dependencies
+## 依赖关系
 
-State them explicitly. Phase 4 depends on phases 1, 2 and 3 — not "the previous ones". This lets you reason about whether mid-chain interruption breaks the next phase.
+显式声明。阶段 4 依赖阶段 1、2 和 3 —— 不是"前面的那些"。这让你能推理中间链断掉是否会破坏下一阶段。
 
-Almost always linear (1 → 2 → 3 → 4 → 5). True parallel phases are rare in a single-session goal chain; if you find yourself wanting them, you probably want sub-tasks within a phase, not a parallel phase.
+几乎总是线性的（1 → 2 → 3 → 4 → 5）。单会话目标链中的真正并行阶段很少见；如果你想要并行，你大概需要的是阶段内的子任务，而非并行阶段。
 
-## The Polish & Harden phase — non-negotiable
+## 打磨与加固阶段 —— 不可省略
 
-Always the last phase. Its job: catch what the earlier phases missed because they were focused on shipping behavior. Required sub-passes:
+永远是最后一个阶段。它的职责：抓住前面阶段因专注于交付行为而遗漏的问题。必需子环节：
 
-1. **UX & copy** — every visible string reads well, no debug placeholders, no Lorem ipsum
-2. **States** — empty, loading, error, unauthorized states verified for every new surface
-3. **Edges** — empty inputs, very long inputs, special characters, slow networks (where applicable)
-4. **Security** — input validation, auth checks, no secrets in client bundles, no obvious injection surfaces
-5. **A11y** (UI) — keyboard navigation, focus states, screen reader labels, contrast
-6. **Perf** — no obvious N+1 queries, no megabyte client bundles, no blocking renders
-7. **Diff review** — final `git diff` reviewed for stray debug logs, commented-out code, TODOs from this session
-8. **Regression sweep** — re-run the full test suite; manually exercise one or two adjacent features
+1. **UX & 文案** —— 每个可见字符串读起来都自然，无调试占位符，无 Lorem ipsum
+2. **状态** —— 每个新表面的空状态、加载中、错误、未授权状态均已验证
+3. **边界** —— 空输入、超长输入、特殊字符、慢网络（如适用）
+4. **安全** —— 输入验证、鉴权检查、客户端 bundle 中无密钥、无明显的注入面
+5. **无障碍（A11y）**（UI）—— 键盘导航、焦点状态、屏幕阅读器标签、对比度
+6. **性能** —— 无明显的 N+1 查询、无兆级客户端 bundle、无阻塞渲染
+7. **Diff 审查** —— 最终 `git diff` 审查，排查 stray 调试日志、注释掉的代码、本会话产生的 TODO
+8. **回归扫描** —— 重新运行完整测试套件；手动演练一两个相邻功能
 
-This is where "every aspect is perfect" gets enforced. Without this phase, Supergoal is just a multi-step planner.
+"每个方面都完美"在这里被强制执行。没有这个阶段，Supergoal 只是一个多步规划器。

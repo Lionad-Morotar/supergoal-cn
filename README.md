@@ -1,45 +1,45 @@
 # Supergoal
 
-Plan deeply, then autonomously build until it's done.
+深度规划，然后自主构建直至完成。
 
-`/supergoal <what you want>` recons your codebase, applies your saved preferences from memory, decomposes the work into the right number of phases for the task, gets one confirmation from you, then prints a **single ready-to-paste `/goal` command**. Paste it once and the rest is autonomous: every phase runs sequentially with built-in retry, fix-spec recovery, and per-phase memory writeback until `SUPERGOAL_RUN_COMPLETE`.
+`/supergoal <你想要什么>` 会重新扫描你的代码库，应用从记忆中保存的偏好设置，将工作分解为适合该任务的若干阶段，向你确认一次，然后打印出一个**可直接粘贴的 `/goal` 命令**。粘贴一次，其余全部自主完成：每个阶段按顺序运行，内置重试、修复规格（fix-spec）恢复和每阶段记忆回写，直到 `SUPERGOAL_RUN_COMPLETE`。
 
-Works on **Claude Code** and **Codex** (Codex CLI).
+适用于 **Claude Code** 和 **Codex**（Codex CLI）。
 
-## How it works (at a glance)
+## 工作原理（概览）
 
 ```mermaid
 flowchart TD
-    Start(["/supergoal &lt;your task&gt;"]) --> S0["Stage 0<br/>Load memory + detect tools"]
-    S0 --> S1{Greenfield<br/>or brownfield?}
-    S1 -->|Greenfield| Q1["Stage 1<br/>walk full category checklist<br/>(platform, stack, design,<br/>integrations, scope, audience...)"]
-    S1 -->|Brownfield| Q2["Stage 1<br/>0–2 questions<br/>(recon answers most)"]
-    Q1 --> S2["Stage 2<br/>Recon (parallel)"]
+    Start(["/supergoal &lt;你的任务&gt;"]) --> S0["阶段 0<br/>加载记忆 + 检测工具"]
+    S0 --> S1{绿地项目<br/>或棕地项目？}
+    S1 -->|绿地项目| Q1["阶段 1<br/>遍历完整类别检查清单<br/>(平台、技术栈、设计、<br/>集成、范围、受众...)"]
+    S1 -->|棕地项目| Q2["阶段 1<br/>0–2 个问题<br/>(侦察已回答大部分)"]
+    Q1 --> S2["阶段 2<br/>侦察（并行）"]
     Q2 --> S2
-    S2 --> S3["Stage 3<br/>Risks + best practices"]
-    S3 --> S4["Stage 4<br/>Decompose into N phases<br/>(adaptive — no fixed count)"]
-    S4 --> S5["Stage 5<br/>Write ROADMAP, STATE,<br/>phase-N.md specs to disk"]
-    S5 --> S6{"Stage 6<br/>Self-critique +<br/>plan review +<br/>revision menu"}
-    S6 -->|Revise| S4
-    S6 -->|Start now| S65{"Stage 6.5<br/>Pre-flight<br/>smoke check"}
-    S65 -->|Green| S7["Stage 7<br/>Print ready-to-paste /goal"]
-    S65 -->|Red| S6
-    S7 --> PASTE(["You paste /goal — once"])
-    PASTE --> LOOP["Autonomous loop per phase:<br/>read spec → do work →<br/>SUPERGOAL_PHASE_VERIFY<br/>(includes cleanliness grep) →<br/>write memory → SUPERGOAL_PHASE_DONE"]
-    LOOP --> CHECK{Failure?}
-    CHECK -->|None| NEXT{More phases?}
-    NEXT -->|Yes| LOOP
-    NEXT -->|No| AUDIT["FINAL AUDIT<br/>re-verify against ROADMAP<br/>re-run mandatory commands<br/>spot-check criteria<br/>+ check deliverables vs Baseline ref<br/>(full working tree)"]
-    CHECK -->|1st| R1["Auto-retry<br/>with probe injected"]
+    S2 --> S3["阶段 3<br/>风险 + 最佳实践"]
+    S3 --> S4["阶段 4<br/>分解为 N 个阶段<br/>(自适应 — 无固定数量)"]
+    S4 --> S5["阶段 5<br/>将路线图、状态、<br/>阶段-N.md 规格写入磁盘"]
+    S5 --> S6{"阶段 6<br/>自我批评 +<br/>计划审查 +<br/>修订菜单"}
+    S6 -->|修订| S4
+    S6 -->|立即开始| S65{"阶段 6.5<br/>起飞前<br/>冒烟检查"}
+    S65 -->|绿灯| S7["阶段 7<br/>打印可直接粘贴的 /goal"]
+    S65 -->|红灯| S6
+    S7 --> PASTE(["你粘贴 /goal — 一次"])
+    PASTE --> LOOP["每阶段自主循环：<br/>读取规格 → 执行工作 →<br/>SUPERGOAL_PHASE_VERIFY<br/>(包含整洁性检查) →<br/>写入记忆 → SUPERGOAL_PHASE_DONE"]
+    LOOP --> CHECK{失败？}
+    CHECK -->|无| NEXT{更多阶段？}
+    NEXT -->|是| LOOP
+    NEXT -->|否| AUDIT["最终审计<br/>对照路线图重新验证<br/>重新运行强制命令<br/>抽查验收标准<br/>+ 对照基线检查交付物<br/>(完整工作树)"]
+    CHECK -->|第1次| R1["自动重试<br/>注入探针"]
     R1 --> LOOP
-    CHECK -->|2nd| R2["Write fix-spec,<br/>execute inline"]
+    CHECK -->|第2次| R2["写入修复规格，<br/>内联执行"]
     R2 --> LOOP
-    CHECK -->|3rd| HANDOFF(["STOP — handoff with<br/>full probe history"])
-    AUDIT --> AGAPS{Gaps?}
-    AGAPS -->|None| DONE(["AUDIT_COMPLETE ✓<br/>+ coverage %<br/>SUPERGOAL_RUN_COMPLETE ✓"])
-    AGAPS -->|Round 1 or 2| AFIX["Write audit-fix-N.md,<br/>execute inline"]
+    CHECK -->|第3次| HANDOFF(["停止 — 移交<br/>附带完整探针历史"])
+    AUDIT --> AGAPS{存在差距？}
+    AGAPS -->|无| DONE(["AUDIT_COMPLETE ✓<br/>+ 覆盖率 %<br/>SUPERGOAL_RUN_COMPLETE ✓"])
+    AGAPS -->|第1轮或第2轮| AFIX["写入 audit-fix-N.md，<br/>内联执行"]
     AFIX --> AUDIT
-    AGAPS -->|Round 3| AHO(["STOP — AUDIT_HANDOFF<br/>persistent gaps"])
+    AGAPS -->|第3轮| AHO(["停止 — AUDIT_HANDOFF<br/>持续存在的差距"])
 
     classDef human fill:#fef3c7,stroke:#d97706,color:#000
     classDef done fill:#d1fae5,stroke:#059669,color:#000
@@ -51,30 +51,30 @@ flowchart TD
     class AUDIT,AFIX audit
 ```
 
-Yellow = the only steps you do. Blue = the final audit that re-checks against your original plan. Green = success terminal (audit clean). Red = blocker handoff. Everything else is autonomous.
+黄色 = 你只需执行的步骤。蓝色 = 对照原始计划进行最终审计。绿色 = 成功终点（审计通过）。红色 = 阻塞移交。其余全部自主完成。
 
-## How it's different
+## 有何不同
 
 ```mermaid
 flowchart LR
-    subgraph Traditional["Traditional planning"]
+    subgraph Traditional["传统规划"]
         direction TB
-        A1["Ask for a plan"] --> A2["Plan returned"]
-        A2 --> A3["You execute step 1"]
-        A3 --> A4["Re-prompt"]
-        A4 --> A5["Execute step 2"]
-        A5 --> A6["Re-prompt"]
-        A6 --> A7["... every step ..."]
-        A7 --> A8["Done — many turns"]
+        A1["请求一个计划"] --> A2["返回计划"]
+        A2 --> A3["你执行步骤 1"]
+        A3 --> A4["重新提示"]
+        A4 --> A5["执行步骤 2"]
+        A5 --> A6["重新提示"]
+        A6 --> A7["... 每一步 ..."]
+        A7 --> A8["完成 — 多轮交互"]
     end
 
-    subgraph Supergoal["With Supergoal"]
+    subgraph Supergoal["使用 Supergoal"]
         direction TB
-        B1["/supergoal &lt;task&gt;"] --> B2["Plan + per-phase specs<br/>+ risks + memory hits"]
-        B2 --> B3["Approve once"]
-        B3 --> B4["Paste /goal once"]
-        B4 --> B5["Autonomous run<br/>self-heals failures<br/>writes memories"]
-        B5 --> B6["Done"]
+        B1["/supergoal &lt;任务&gt;"] --> B2["计划 + 每阶段规格<br/>+ 风险 + 记忆命中"]
+        B2 --> B3["批准一次"]
+        B3 --> B4["粘贴 /goal 一次"]
+        B4 --> B5["自主运行<br/>自我修复失败<br/>写入记忆"]
+        B5 --> B6["完成"]
     end
 
     classDef toil fill:#fee2e2,stroke:#dc2626,color:#000
@@ -83,17 +83,17 @@ flowchart LR
     class B5 ease
 ```
 
-Two human touches total: one approval, one paste. The plan is **deeper** than a one-shot plan (recon, risk list, memory-informed phase shaping, validated specs) and the execution is **autonomous** instead of step-by-step babysitting.
+总共两次人工触碰：一次批准，一次粘贴。计划**比一次性计划更深**（侦察、风险清单、记忆信息驱动的阶段塑造、已验证的规格），执行是**自主的**而非逐步看护。
 
-## Why one `/goal` (not a chain)
+## 为何使用单个 `/goal`（而非链式调用）
 
-`/goal` on both hosts takes a short **end-state condition** that an evaluator checks against the transcript after each turn — not a long task body. Supergoal leverages this directly: one `/goal` covers the whole run; phase work lives in files the agent reads from disk. No char budget, no inter-session chain, no fragility.
+Claude Code 和 Codex 上的 `/goal` 接受一个简短的**终点状态条件**，评估器在每次轮次后对照转录文本检查该条件 —— 而非冗长的任务主体。Supergoal 直接利用这一点：一个 `/goal` 覆盖整个运行；阶段工作保存在智能体从磁盘读取的文件中。无字符预算限制，无跨会话链式调用，无脆弱性。
 
-Slash commands only fire from user input, so Stage 7 is an honest one-paste handoff: the planner prepares the `/goal` line, you paste it, the autonomous run starts. From there it drives itself to completion.
+斜杠命令仅从用户输入触发，因此阶段 7 是一个诚实的单次粘贴移交：规划器准备好 `/goal` 行，你粘贴它，自主运行开始。从那里开始，它自行驱动至完成。
 
-## Install — Claude Code
+## 安装 — Claude Code
 
-Three commands inside a Claude Code session:
+在 Claude Code 会话中执行三个命令：
 
 ```text
 /plugin marketplace add https://github.com/robzilla1738/supergoal.git
@@ -101,13 +101,13 @@ Three commands inside a Claude Code session:
 /reload-plugins
 ```
 
-That's it. `/supergoal` is available immediately. Plugin install was verified end-to-end against the live repo (installs as `supergoal@supergoal`, ~307 tokens always-on + ~10k on-invoke).
+就这些。`/supergoal` 立即可用。插件安装已针对实时仓库完成端到端验证（以 `supergoal@supergoal` 安装，~307 个始终在线 token + ~10k 调用时 token）。
 
-> **Tip:** the `owner/repo` shorthand (`/plugin marketplace add robzilla1738/supergoal`) also works **only if you have GitHub SSH keys configured**, since it defaults to `git@github.com:` cloning. If you hit "SSH authentication failed" or "Permission denied (publickey)", use the HTTPS URL form above instead.
+> **提示：** `owner/repo` 简写形式（`/plugin marketplace add robzilla1738/supergoal`）**仅在你配置了 GitHub SSH 密钥时有效**，因为它默认使用 `git@github.com:` 克隆。如果你遇到 "SSH authentication failed" 或 "Permission denied (publickey)"，请改用上面的 HTTPS URL 形式。
 
-If `/plugin install` errors with "not found", run `/plugin marketplace update supergoal` and try again.
+如果 `/plugin install` 报错 "not found"，请运行 `/plugin marketplace update supergoal` 然后重试。
 
-**Manual install** (if you'd rather skip the marketplace flow entirely):
+**手动安装**（如果你想完全跳过市场流程）：
 
 ```bash
 mkdir -p ~/.claude/skills
@@ -116,11 +116,11 @@ cp -R /tmp/supergoal-clone/skills/supergoal ~/.claude/skills/
 rm -rf /tmp/supergoal-clone
 ```
 
-Then run `/reload-plugins` (or restart Claude Code) and `/supergoal` is available.
+然后运行 `/reload-plugins`（或重启 Claude Code），`/supergoal` 即可使用。
 
-## Install — Codex CLI
+## 安装 — Codex CLI
 
-Codex doesn't have a plugin marketplace, so the install is a manual clone-and-copy:
+Codex 没有插件市场，因此安装是手动克隆并复制：
 
 ```bash
 mkdir -p ~/.codex/skills
@@ -129,59 +129,59 @@ cp -R /tmp/supergoal-clone/skills/supergoal ~/.codex/skills/
 rm -rf /tmp/supergoal-clone
 ```
 
-Restart Codex and `/supergoal` is available. To update later, re-run the clone-and-copy.
+重启 Codex，`/supergoal` 即可使用。后续更新时，重新运行克隆并复制即可。
 
-## Use
+## 使用
 
 ```text
-/supergoal build me an Expo app that converts photos to ASCII art
+/supergoal 为我构建一个将照片转换为 ASCII 艺术的 Expo 应用
 ```
 
-What happens:
+执行过程：
 
-1. **Stage 0 — Available context.** Detects your memory directory, preloads relevant feedback/user/project memories, senses which tools/MCPs are available this session.
-2. **Stage 1 — Intake.** Greenfield (no codebase to scan): walks the full category checklist (platform, stack, design direction, integrations, scope, audience, perf, data model) in batches of up to 4 until every material gap is filled. Brownfield (existing repo): 0–2 questions for true gaps only — recon answers most.
-3. **Stage 2 — Recon.** Parallel codebase/environment scan.
-4. **Stage 3 — Deep think.** Identifies top-3 risks + dependencies. Uses Context7/WebSearch if available (optional, not required).
-5. **Stage 4 — Decompose.** Phase count derived from the task — no fixed cap. Small change = 2 phases; full-stack greenfield = 8–12+.
-6. **Stage 5 — Write specs.** `ROADMAP.md` + `STATE.md` + one `phase-N.md` work spec per phase, all under the run's namespaced `.supergoal/<run-id>/` dir.
-7. **Stage 6 — Self-critique + plan review.** Before showing the summary, the planner runs **one** self-critique pass that flags vague criteria, mis-sliced phases, and weak dependencies — rewriting falsifiability issues in place so the user sees the post-critique version. Then it shows the plan with assumptions, risks, applied memories, and a concrete revision menu: **Start now / Adjust assumption / Tweak a phase / Restructure phases.**
-8. **Stage 6.5 — Pre-flight smoke check.** Before the `/goal` line is printed, the planner runs the deduplicated mandatory commands once. `PREFLIGHT_GREEN` → proceed to Stage 7. `PREFLIGHT_RED` → re-show Stage 6 with a "Skip pre-flight, dispatch anyway" option (for cases where the baseline being broken is exactly what phase 1 will fix). Catches "we'd thrash 3-strike loops against a broken baseline" before it happens.
-9. **Stage 7 — Hand off.** Captures `Baseline ref:` (the current `HEAD` sha) into `STATE.md` so the final audit can diff deliverables against the working tree. Prints a ready-to-paste `/goal` line. You paste it once; the chain runs phases sequentially with 3-strike auto-retry → fix-spec → handoff, writing a memory at each phase boundary so future runs start smarter. Each `SUPERGOAL_PHASE_VERIFY` also includes a **cleanliness pass** — grep-based counts for debug prints, session TODOs, and dead imports added across this phase's **complete working-tree changes** (committed + staged + unstaged + untracked, via `repo-state.sh`), so uncommitted debug output is caught too (non-zero counts triggering 3-strike unless the spec sets `Cleanliness override:`).
-10. **Final audit (after the last phase, before `SUPERGOAL_RUN_COMPLETE`).** Re-reads the original ROADMAP, re-runs the deduplicated mandatory commands (build / typecheck / lint / tests) once at the end to catch cross-phase regressions a per-phase VERIFY can miss, spot-checks every acceptance criterion, and **checks every declared deliverable against `Baseline ref` across the complete working tree** (committed, staged, unstaged, deleted, and untracked — not just commits) so an "agent said done but didn't ship" case becomes a gap even when the run never committed. On gaps it writes `audit-fix-<round>.md` and self-heals inline; up to 3 audit rounds before stopping. Only after `AUDIT_COMPLETE` does it print `SUPERGOAL_RUN_COMPLETE` — with an honest **audit coverage** line. If more than 30% of checks were `trust-prior-verify` (subjective UI/UX criteria the audit can't re-run), `SUPERGOAL_RUN_COMPLETE` prepends a warning banner asking the user to eyeball before merging.
+1. **阶段 0 — 可用上下文。** 检测你的记忆目录，预加载相关的反馈/用户/项目记忆，感知本次会话可用的工具/MCP。
+2. **阶段 1 —  intake。** 绿地项目（无代码库可扫描）：遍历完整类别检查清单（平台、技术栈、设计方向、集成、范围、受众、性能、数据模型），每批最多 4 个，直到所有实质性缺口被填补。棕地项目（现有仓库）：仅针对真正缺口提出 0–2 个问题 —— 侦察已回答大部分。
+3. **阶段 2 — 侦察。** 并行的代码库/环境扫描。
+4. **阶段 3 — 深度思考。** 识别前 3 大风险 + 依赖项。如果可用，使用 Context7/WebSearch（可选，非必需）。
+5. **阶段 4 — 分解。** 阶段数量从任务中推导 —— 无固定上限。小变更 = 2 个阶段；全栈绿地项目 = 8–12+。
+6. **阶段 5 — 写入规格。** `ROADMAP.md` + `STATE.md` + 每个阶段一个 `phase-N.md` 工作规格，全部位于运行的命名空间 `.supergoal/<run-id>/` 目录下。
+7. **阶段 6 — 自我批评 + 计划审查。** 在展示摘要之前，规划器运行**一次**自我批评，标记模糊的标准、错误切分的阶段和薄弱的依赖关系 —— 就地重写可证伪性问题，以便用户看到批评后的版本。然后展示计划，包含假设、风险、应用的记忆，以及一个具体的修订菜单：**立即开始 / 调整假设 / 调整某个阶段 / 重组阶段。**
+8. **阶段 6.5 — 起飞前冒烟检查。** 在打印 `/goal` 行之前，规划器运行一次去重后的强制命令。`PREFLIGHT_GREEN` → 进入阶段 7。`PREFLIGHT_RED` → 重新展示阶段 6，并附带一个"跳过起飞前检查，仍然调度"的选项（适用于基线已损坏而阶段 1 将修复它的情况）。在发生之前捕获"我们会针对损坏的基线进行 3 次打击循环"。
+9. **阶段 7 — 移交。** 将 `Baseline ref:`（当前 `HEAD` sha）捕获到 `STATE.md` 中，以便最终审计可以对照工作树检查交付物。打印一个可直接粘贴的 `/goal` 行。你粘贴一次；链式运行按顺序执行阶段，附带 3 次打击自动重试 → 修复规格 → 移交，在每个阶段边界写入记忆，以便未来的运行更智能地开始。每个 `SUPERGOAL_PHASE_VERIFY` 还包含一个**整洁性检查** —— 基于 grep 的计数，用于调试打印、会话 TODO 和死导入，覆盖该阶段**完整工作树变更**（已提交 + 暂存 + 未暂存 + 未跟踪，通过 `repo-state.sh`），因此未提交的调试输出也会被捕获（非零计数触发 3 次打击，除非规格设置了 `Cleanliness override:`）。
+10. **最终审计（在最后一个阶段之后，`SUPERGOAL_RUN_COMPLETE` 之前）。** 重新读取原始 ROADMAP，在末尾重新运行一次去重后的强制命令（构建 / 类型检查 / 检查 / 测试），以捕获每阶段 VERIFY 可能遗漏的跨阶段回归，抽查每个验收标准，并**对照 `Baseline ref` 检查完整工作树中的每个声明交付物**（已提交、已暂存、未暂存、已删除和未跟踪 —— 不仅仅是提交），因此即使运行从未提交，"智能体说完成但未交付"的情况也会成为差距。发现差距时，写入 `audit-fix-<round>.md` 并内联自我修复；最多 3 轮审计后停止。只有在 `AUDIT_COMPLETE` 之后，才会打印 `SUPERGOAL_RUN_COMPLETE` —— 附带一个诚实的**审计覆盖率**行。如果超过 30% 的检查是 `trust-prior-verify`（审计无法重新运行的主观 UI/UX 标准），`SUPERGOAL_RUN_COMPLETE` 会前置一个警告横幅，要求你在合并前肉眼检查。
 
-## Self-healing failure recovery
+## 自我修复的失败恢复
 
-Built into every run:
+内置于每次运行：
 
-- **First failure** of any acceptance criterion → `FAILURE_PROBE` printed, probe injected as feedback, **auto-retry once**.
-- **Second failure** → `FAILURE_ESCALATE`, write a focused fix spec at `phase-N.fix.md`, execute inline.
-- **Third failure** → `FAILURE_HANDOFF`, mark state `BLOCKED`, stop. You take the wheel.
+- 任何验收标准的**首次失败** → 打印 `FAILURE_PROBE`，注入探针作为反馈，**自动重试一次**。
+- **第二次失败** → `FAILURE_ESCALATE`，在 `phase-N.fix.md` 写入聚焦的修复规格，内联执行。
+- **第三次失败** → `FAILURE_HANDOFF`，标记状态为 `BLOCKED`，停止。你接管。
 
-Flaky envs, typos, and missed deps self-resolve. Only real blockers escalate.
+不稳定的环境、拼写错误和遗漏的依赖项会自行解决。只有真正的阻塞项才会升级。
 
-## Memory writeback
+## 记忆回写
 
-Each phase ends with a "non-obvious learnings" check. If anything a future run on a similar task would benefit from was learned (an API quirk, a confirmed user preference, a project-level fact, a failure-and-fix pattern), it's saved to your memory directory using the standard `name`/`description`/`metadata.type` frontmatter. The final phase always writes a `project_<slug>.md` memory pointing at the new/changed project.
+每个阶段结束时进行"非显而易见的经验教训"检查。如果学到了任何未来类似任务会受益的东西（API 怪癖、已确认的用户偏好、项目级事实、失败与修复模式），它会使用标准的 `name`/`description`/`metadata.type` 前置元数据保存到你的记忆目录。最终阶段总是写入一个 `project_<slug>.md` 记忆，指向新/变更的项目。
 
-The memory directory is auto-detected from a cascade: `$HOME/.claude/projects/-Users-$(whoami)/memory`, `$HOME/.claude/memory`, `$PWD/.claude/memory`, `<run-root>/memory`. The skill works with or without a memory directory; it just starts smarter when one is present.
+记忆目录通过级联自动检测：`$HOME/.claude/projects/-Users-$(whoami)/memory`、`$HOME/.claude/memory`、`$PWD/.claude/memory`、`<run-root>/memory`。该 skill 在有或没有记忆目录的情况下都能工作；有记忆目录时它只是更智能地开始。
 
-## Artifacts a run produces
+## 运行产生的产物
 
-Each run gets its **own** namespaced subdirectory under `.supergoal/` (e.g. `.supergoal/add-dark-mode-Ab3Kx9/`), claimed atomically at start, so two runs in the same working tree never overwrite each other:
+每次运行获得**自己的**命名空间子目录，位于 `.supergoal/` 下（例如 `.supergoal/add-dark-mode-Ab3Kx9/`），在开始时原子化声明，因此同一工作树中的两次运行永远不会互相覆盖：
 
 ```
 .supergoal/
-└── <task-slug>-<id>/         one isolated dir per run
-    ├── ROADMAP.md            full plan
-    ├── STATE.md              live progress (incl. Run root + Baseline ref), updated per phase
-    ├── THINKING.md           risks, dependencies, applied memories, best practices
-    ├── PROTOCOL.md           execution loop + failure recovery (copied at dispatch)
-    ├── repo-state.sh         complete working-tree-vs-baseline helper (copied at dispatch)
-    ├── context.md            recon output
-    ├── repo-map.md           brownfield only
-    ├── applied-memories.md   memory hits that informed the plan
-    ├── tools.md              detected MCPs / skills / hosts
+└── <任务标识>-<id>/         每次运行一个隔离目录
+    ├── ROADMAP.md            完整计划
+    ├── STATE.md              实时进度（包含运行根目录 + 基线引用），每阶段更新
+    ├── THINKING.md           风险、依赖、应用的记忆、最佳实践
+    ├── PROTOCOL.md           执行循环 + 失败恢复（调度时复制）
+    ├── repo-state.sh         完整工作树与基线对比辅助工具（调度时复制）
+    ├── context.md            侦察输出
+    ├── repo-map.md           仅棕地项目
+    ├── applied-memories.md   影响计划的记忆命中
+    ├── tools.md              检测到的 MCP / skill / 主机
     └── phases/
         ├── phase-1.md
         ├── phase-2.md
@@ -189,43 +189,43 @@ Each run gets its **own** namespaced subdirectory under `.supergoal/` (e.g. `.su
         └── phase-N.md
 ```
 
-Two `/supergoal` **planning** sessions can safely share a working tree — their artifacts are isolated. Running two `/goal` **executions** in the same tree is still unsafe (they edit the same source files), so use a separate `git worktree` per task for true parallel builds.
+两个 `/supergoal` **规划**会话可以安全地共享一个工作树 —— 它们的产物是隔离的。在同一树中运行两个 `/goal` **执行**仍然不安全（它们编辑相同的源文件），因此对于真正的并行构建，请为每个任务使用单独的 `git worktree`。
 
-## Skill internals
+## Skill 内部结构
 
 ```
 skills/supergoal/
 ├── SKILL.md
 ├── references/
-│   ├── planning-depth.md          what makes a plan deep enough to deserve "Super"
-│   ├── phase-design.md            how to slice phases (adaptive count, no cap)
-│   ├── goal-format.md             /goal mechanics on CC + Codex, required transcript blocks
-│   └── repo-state-comparison.md   the one comparison strategy (working tree vs baseline)
+│   ├── planning-depth.md          什么使计划足够深以配得上"Super"
+│   ├── phase-design.md            如何切分阶段（自适应数量，无上限）
+│   ├── goal-format.md             CC + Codex 上的 /goal 机制，必需的转录块
+│   └── repo-state-comparison.md   单一比较策略（工作树 vs 基线）
 ├── scripts/
-│   ├── claim-run.sh           atomically claims a unique per-run dir (concurrent-run isolation)
-│   ├── detect-env.sh          greenfield env recon
-│   ├── detect-stack.sh        brownfield stack recon
-│   ├── summarize-repo.sh      repo map
-│   ├── repo-state.sh          complete working-tree-vs-baseline comparison (audit + cleanliness)
-│   └── validate-phase.sh      checks phase spec structure
+│   ├── claim-run.sh           原子化声明唯一每运行目录（并发运行隔离）
+│   ├── detect-env.sh          绿地环境侦察
+│   ├── detect-stack.sh        棕地技术栈侦察
+│   ├── summarize-repo.sh      仓库地图
+│   ├── repo-state.sh          完整工作树与基线对比（审计 + 整洁性）
+│   └── validate-phase.sh      检查阶段规格结构
 └── templates/
     ├── ROADMAP.md
     ├── STATE.md
-    ├── phase-goal.txt         phase spec skeleton
-    └── PROTOCOL.md            execution loop + failure recovery
+    ├── phase-goal.txt         阶段规格骨架
+    └── PROTOCOL.md            执行循环 + 失败恢复
 ```
 
-## Requirements
+## 要求
 
-- **Claude Code**: `/goal` is a built-in command (no extra plugin). Available in current Claude Code releases. See [code.claude.com/docs/en/goal](https://code.claude.com/docs/en/goal).
-- **Codex CLI**: `/goal` is a built-in slash command. See [developers.openai.com/codex/cli/slash-commands](https://developers.openai.com/codex/cli/slash-commands).
+- **Claude Code**：`/goal` 是内置命令（无需额外插件）。在当前 Claude Code 版本中可用。参见 [code.claude.com/docs/en/goal](https://code.claude.com/docs/en/goal)。
+- **Codex CLI**：`/goal` 是内置斜杠命令。参见 [developers.openai.com/codex/cli/slash-commands](https://developers.openai.com/codex/cli/slash-commands)。
 
-## Version
+## 版本
 
-Current: **v0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+当前：**v0.7.0**。参见 [CHANGELOG.md](CHANGELOG.md) 了解发布说明。
 
-Marketplace consumers can pin a specific version via the `/plugin` UI. Auto-updates are off by default for third-party marketplaces — enable per-marketplace via `/plugin` → **Marketplaces** if you want them.
+市场消费者可以通过 `/plugin` UI 固定特定版本。第三方市场的自动更新默认关闭 —— 如果你需要，请通过 `/plugin` → **市场** 按市场启用。
 
-## License
+## 许可证
 
-MIT. See [LICENSE](LICENSE).
+MIT。参见 [LICENSE](LICENSE)。

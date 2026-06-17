@@ -1,99 +1,99 @@
-# Roadmap: {{TASK_TITLE}}
+# 路线图：{{TASK_TITLE}}
 
-**Task:** {{ONE_LINE_TASK}}
-**Type:** {{TAGS}}
-**Created:** {{DATE}}
-**Total phases:** {{N}}
+**任务：** {{ONE_LINE_TASK}}
+**类型：** {{TAGS}}
+**创建时间：** {{DATE}}
+**总阶段数：** {{N}}
 
-## Context summary
+## 上下文摘要
 
-- **Stack:** {{STACK}}
-- **Package manager:** {{PM}}
-- **Build / test / lint commands:** {{COMMANDS}}
-- **Risky areas:** {{RISKS_ONE_LINE}}
+- **技术栈：** {{STACK}}
+- **包管理器：** {{PM}}
+- **构建 / 测试 / 检查命令：** {{COMMANDS}}
+- **风险区域：** {{RISKS_ONE_LINE}}
 
-## Assumptions
+## 假设
 
-Non-blocking decisions recorded here so we can proceed without round-trips. If any are wrong, stop the run and tell us:
+非阻塞性决策记录于此，以便无需往返确认即可继续推进。如有任何错误，请停止运行并告知：
 
 - {{ASSUMPTION_1}}
 - {{ASSUMPTION_2}}
 - ...
 
-## Risk top 3
+## 前三大风险
 
-1. **{{RISK_1}}** — likelihood: {{L}}, mitigation: {{M}}
-2. **{{RISK_2}}** — likelihood: {{L}}, mitigation: {{M}}
-3. **{{RISK_3}}** — likelihood: {{L}}, mitigation: {{M}}
+1. **{{RISK_1}}** — 可能性：{{L}}，缓解措施：{{M}}
+2. **{{RISK_2}}** — 可能性：{{L}}，缓解措施：{{M}}
+3. **{{RISK_3}}** — 可能性：{{L}}，缓解措施：{{M}}
 
-## Phase map
+## 阶段总览
 
-| # | Phase | Depends on | Deliverable |
-|---|-------|------------|-------------|
+| # | 阶段 | 依赖 | 交付物 |
+|---|------|------------|-------------|
 | 1 | {{P1_NAME}} | — | {{P1_DELIVERABLE}} |
 | 2 | {{P2_NAME}} | 1 | {{P2_DELIVERABLE}} |
 | 3 | {{P3_NAME}} | 1, 2 | {{P3_DELIVERABLE}} |
 | ... | ... | ... | ... |
-| N | Polish & Harden | 1..N-1 | Every aspect is verified |
+| N | 打磨与加固 | 1..N-1 | 每个方面均已验证 |
 
 ---
 
-## Phase 1 — {{P1_NAME}}
+## 阶段 1 — {{P1_NAME}}
 
-**Why:** {{P1_WHY}}
+**原因：** {{P1_WHY}}
 
-**Deliverables:**
+**交付物：**
 - {{P1_FILE_OR_FEATURE_1}}
 - {{P1_FILE_OR_FEATURE_2}}
 
-**Acceptance criteria:**
+**验收标准：**
 - [ ] {{CRIT_1}}
 - [ ] {{CRIT_2}}
 - [ ] {{CRIT_3}}
 
-**Mandatory commands:**
+**强制命令：**
 - `{{CMD_1}}`
 - `{{CMD_2}}`
 
-**Evidence required:**
+**所需证据：**
 - {{EVIDENCE_1}}
 - {{EVIDENCE_2}}
 
-**Dependencies:** none
+**依赖：** 无
 
 ---
 
-## Phase 2 — {{P2_NAME}}
+## 阶段 2 — {{P2_NAME}}
 
-(same structure)
-
----
-
-## ... (additional phases)
+（相同结构）
 
 ---
 
-## Phase N — Polish & Harden
+## ... （额外阶段）
 
-**Why:** Catch what earlier phases missed because they were focused on shipping behavior. This is how "every aspect is perfect" gets enforced.
+---
 
-**Sub-passes (each must produce evidence):**
+## 阶段 N — 打磨与加固
 
-- [ ] **UX & copy** — every visible string reads well, no debug placeholders
-- [ ] **States** — empty, loading, error, unauthorized verified for every new surface
-- [ ] **Edges** — empty inputs, long inputs, special chars, slow network
-- [ ] **Security** — input validation, auth checks, no secrets in client bundle
-- [ ] **A11y** (if UI) — keyboard nav, focus, screen reader, contrast ≥ AA
-- [ ] **Perf** — no obvious N+1, no megabyte bundles, no blocking renders
-- [ ] **Diff review** — `git diff` reviewed for stray debug logs, TODOs from this run
-- [ ] **Regression sweep** — full test suite + manual check of one adjacent feature
+**原因：** 捕捉早期阶段因专注于交付功能而遗漏的问题。这是确保「每个方面都完美」的保障机制。
 
-**Mandatory commands:**
-- All build/test/lint commands from earlier phases
-- Whatever stack-specific perf/security checks apply
+**子检查项（每个都必须产出证据）：**
 
-**Evidence required:**
-- One paragraph per sub-pass with what was checked and what was found/fixed
-- Final `git diff --stat` summary
-- Final test summary
-- (UI) Final screenshot(s) of key surfaces in light + dark + mobile widths
+- [ ] **用户体验与文案** — 每个可见字符串都通顺，无调试占位符
+- [ ] **状态** — 验证每个新界面的空态、加载态、错误态、未授权态
+- [ ] **边界** — 空输入、长输入、特殊字符、慢网络
+- [ ] **安全** — 输入验证、权限检查、客户端 bundle 中无密钥
+- [ ] **无障碍（A11y）**（如含 UI）— 键盘导航、焦点、屏幕阅读器、对比度 ≥ AA
+- [ ] **性能** — 无明显的 N+1 查询、无兆级 bundle、无阻塞渲染
+- [ ] **差异审查** — 审查 `git diff`，排查遗留的调试日志、本次运行产生的 TODO
+- [ ] **回归扫描** — 完整测试套件 + 手动检查一个相邻功能
+
+**强制命令：**
+- 所有早期阶段的构建/测试/检查命令
+- 任何适用于该技术栈的性能/安全检查
+
+**所需证据：**
+- 每个子检查项一段文字，说明检查了什么、发现/修复了什么
+- 最终 `git diff --stat` 摘要
+- 最终测试摘要
+- （UI）关键界面在浅色、深色、移动端宽度下的最终截图

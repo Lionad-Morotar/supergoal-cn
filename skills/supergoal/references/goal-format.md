@@ -1,22 +1,22 @@
-# `/goal` format reference
+# `/goal` 格式参考
 
-## What `/goal` actually is
+## `/goal` 到底是什么
 
-`/goal <end-state condition>` is a host slash command available in both Claude Code and Codex (Codex CLI). It is **not** a task description. It is a **measurable end-state condition** that a fast evaluator checks against the transcript after each agent turn. The agent keeps working — running tools, editing files — until the condition holds, at which point control returns to the user.
+`/goal <终态条件>` 是 Claude Code 和 Codex（Codex CLI）中都可用的宿主斜杠命令（host slash command）。它**不是**任务描述，而是一个**可衡量的终态条件**，一个快速评估器在每次智能体（agent）回合后检查该条件是否成立。智能体持续工作——运行工具、编辑文件——直到条件满足，控制权才返回给用户。
 
-Key implications:
+关键含义：
 
-1. **Condition is short.** A long task body in the `/goal` argument is the wrong shape. Long content belongs in files the agent reads from disk.
-2. **The evaluator only sees the transcript.** Conditions must be phrased so the agent's own output can prove them ("X printed", "Y exit code surfaced", "Z file count reported"). The evaluator does not independently run tools or read files.
-3. **Host behaviour:**
-   - **Claude Code**: a small fast model (Haiku) checks the condition each turn; "no" → continue with the reason as guidance; "yes" → clear goal, return control.
-   - **Codex**: auto-continuation loop drives the goal to terminal status (complete / budget_limited / paused / cleared). Five subcommands: `/goal <objective>`, `/goal` (status), `/goal pause`, `/goal resume`, `/goal clear`.
+1. **条件要简短。** 在 `/goal` 参数中塞入冗长的任务正文是错误的写法。长内容应放在智能体从磁盘读取的文件中。
+2. **评估器只能看到对话记录（transcript）。** 条件必须按照智能体自身输出就能证明的方式措辞（"X 已打印"、"Y 退出码已显示"、"Z 文件数量已报告"）。评估器不会独立运行工具或读取文件。
+3. **宿主行为：**
+   - **Claude Code**：一个轻量快速模型（Haiku）每回合检查条件；"否" → 继续，并给出原因作为指导；"是" → 清除目标，返回控制权。
+   - **Codex**：自动延续循环（auto-continuation loop）将目标驱动到终止状态（complete / budget_limited / paused / cleared）。五个子命令：`/goal <objective>`、`/goal`（状态）、`/goal pause`、`/goal resume`、`/goal clear`。
 
-## Supergoal's single-`/goal` shape
+## Supergoal 的单 `/goal` 形态
 
-Supergoal uses **one** `/goal` per run, dispatched by the **user** at the end of Stage 7. Slash commands fire only from user input on both Claude Code and Codex — the planner cannot fire `/goal` from its own message text. Stage 7's job is to write all phase specs to disk, then print a copy-paste-ready `/goal` block. The user pastes once; from there, the run is autonomous.
+Supergoal 每次运行使用**一个** `/goal`，由用户在第 7 阶段结束时调度。斜杠命令在 Claude Code 和 Codex 上都只能由用户输入触发——规划器（planner）无法在自己的消息文本中触发 `/goal`。第 7 阶段的工作是将所有阶段规格写入磁盘，然后打印一个可复制的 `/goal` 代码块。用户粘贴一次；从此运行变为自主执行。
 
-The condition is (`<run-root>` is this run's namespaced artifact dir, e.g. `.supergoal/add-dark-mode-Ab3Kx9`; the planner substitutes the concrete path before printing the block so the pasted line carries the real directory — never the placeholder):
+条件是（`<run-root>` 是本次运行的命名空间产物目录，例如 `.supergoal/add-dark-mode-Ab3Kx9`；规划器在打印代码块前替换为具体路径，因此粘贴的行携带真实目录——绝不使用占位符）：
 
 ```
 Execute all phases of <run-root>/ROADMAP.md sequentially.
@@ -36,13 +36,13 @@ SUPERGOAL_RUN_COMPLETE, and no FAILURE_HANDOFF or AUDIT_HANDOFF
 this run.
 ```
 
-This works on both hosts. There is no per-phase `/goal` dispatch and no inter-session chain — once active, a single `/goal` session reads PROTOCOL.md, loops through every phase spec, runs the final audit, and only completes when the audit is clean.
+这在两个宿主上都有效。没有逐阶段的 `/goal` 调度，也没有跨会话链——一旦激活，单个 `/goal` 会话读取 PROTOCOL.md，遍历每个阶段规格，运行最终审计，仅在审计通过后才完成。
 
-## Required transcript blocks (Supergoal-specific)
+## 必需的对话记录块（Supergoal 专用）
 
-The phase specs and PROTOCOL.md require the agent to print these named blocks during execution. They are what the human-readable evaluator (you, watching) AND the host evaluator both rely on.
+阶段规格和 PROTOCOL.md 要求智能体在执行期间打印这些命名块。它们是人类可读评估器（你，正在观看）和宿主评估器都依赖的内容。
 
-### `SUPERGOAL_PHASE_START` (once per phase, at execution start)
+### `SUPERGOAL_PHASE_START`（每阶段一次，执行开始时）
 
 ```
 SUPERGOAL_PHASE_START
@@ -55,7 +55,7 @@ Evidence required: <comma-separated types>
 Depends on phases: <list, or "none">
 ```
 
-### `SUPERGOAL_PHASE_VERIFY` (once per phase, before DONE)
+### `SUPERGOAL_PHASE_VERIFY`（每阶段一次，DONE 之前）
 
 ```
 SUPERGOAL_PHASE_VERIFY
@@ -77,20 +77,20 @@ Notable diffs:
 - <file>: <one-line summary>
 ```
 
-### `MEMORY_SAVED` (once per phase, between VERIFY and DONE)
+### `MEMORY_SAVED`（每阶段一次，VERIFY 与 DONE 之间）
 
 ```
 MEMORY_SAVED: <memory-name>     (or "none — nothing non-obvious this phase")
 ```
 
-### `SUPERGOAL_PHASE_DONE` (once per phase, final block of the phase)
+### `SUPERGOAL_PHASE_DONE`（每阶段一次，阶段最终块）
 
 ```
 SUPERGOAL_PHASE_DONE
 Phase <N> complete. STATE.md updated.
 ```
 
-### `AUDIT_START` (once per audit round, after the last phase)
+### `AUDIT_START`（每轮审计一次，最后一个阶段之后）
 
 ```
 AUDIT_START
@@ -100,7 +100,7 @@ Criteria to re-check: <count>
 Commands to re-run: <comma-separated, deduplicated set>
 ```
 
-### `AUDIT_VERIFY` (once per audit round, after re-checks complete)
+### `AUDIT_VERIFY`（每轮审计一次，重新检查完成后）
 
 ```
 AUDIT_VERIFY
@@ -120,7 +120,7 @@ Deliverables (complete-working-tree check vs Baseline ref via repo-state.sh):
 Summary: <pass count> pass, <fail count> fail, <trust count> trust-prior, <missing count> deliverable-gaps
 ```
 
-### `AUDIT_GAPS` (only if gaps found this round)
+### `AUDIT_GAPS`（仅当本轮发现差距时）
 
 ```
 AUDIT_GAPS
@@ -131,7 +131,7 @@ Gaps:
 Writing fix spec at <run-root>/phases/audit-fix-<N>.md, executing inline.
 ```
 
-### `AUDIT_COMPLETE` (zero gaps — emit before SUPERGOAL_RUN_COMPLETE)
+### `AUDIT_COMPLETE`（零差距——在 SUPERGOAL_RUN_COMPLETE 之前发出）
 
 ```
 AUDIT_COMPLETE
@@ -143,7 +143,7 @@ Deliverables: <present count> present / <0> missing
 Audit coverage: <re_verified> re-verified / <trust> trust-prior (<pct>%)
 ```
 
-### `AUDIT_HANDOFF` (3 audit rounds all failed — stop)
+### `AUDIT_HANDOFF`（3 轮审计全部失败——停止）
 
 ```
 AUDIT_HANDOFF
@@ -156,7 +156,7 @@ Suggested next move: <one line>
 STATE.md updated to BLOCKED.
 ```
 
-### `SUPERGOAL_RUN_COMPLETE` (once, after AUDIT_COMPLETE)
+### `SUPERGOAL_RUN_COMPLETE`（一次，在 AUDIT_COMPLETE 之后）
 
 ```
 SUPERGOAL_RUN_COMPLETE
@@ -166,11 +166,11 @@ All <N> phases complete. Audit passed in <rounds> round(s).
 Summary: <5 lines max — what shipped, what changed, what to verify manually>
 ```
 
-The first banner is **only** printed when trust-prior is more than 30% of total checks. Below 30%, only the plain `Audit coverage:` line appears — same honesty, no false alarm.
+第一个横幅**仅在** trust-prior 超过总检查数的 30% 时打印。低于 30% 时，只出现普通的 `Audit coverage:` 行——同样的诚实，没有虚假警报。
 
-## Failure blocks (used by recovery protocol)
+## 失败块（由恢复协议使用）
 
-### `FAILURE_PROBE` (first failure)
+### `FAILURE_PROBE`（首次失败）
 
 ```
 FAILURE_PROBE
@@ -181,7 +181,7 @@ Hypothesis: <root cause guess>
 Next: auto-retry with probe injected
 ```
 
-### `FAILURE_ESCALATE` (second failure — fix spec)
+### `FAILURE_ESCALATE`（第二次失败——修复规格）
 
 ```
 FAILURE_ESCALATE
@@ -193,7 +193,7 @@ Retry probe history:
 Writing fix spec at <run-root>/phases/phase-<N>.fix.md
 ```
 
-### `FAILURE_HANDOFF` (third failure — stop)
+### `FAILURE_HANDOFF`（第三次失败——停止）
 
 ```
 FAILURE_HANDOFF
@@ -207,9 +207,9 @@ Suggested next move: <one line>
 STATE.md updated to BLOCKED. User intervention required.
 ```
 
-## Anti-patterns
+## 反模式
 
-- **Don't stuff long task content into the `/goal` argument.** Use a short condition; put work in files.
-- **Don't make conditions the evaluator can't verify from the transcript.** "Tests pass" is wrong (evaluator can't run tests); "`SUPERGOAL_PHASE_DONE` printed for all phases" is right.
-- **Don't chain `/goal` commands across sessions.** One run = one `/goal`. The agent loops internally inside that session.
-- **Don't skip evidence to save space.** Files have no char budget — be exhaustive.
+- **不要把长任务内容塞进 `/goal` 参数。** 使用简短条件；将工作放入文件。
+- **不要让条件成为评估器无法从对话记录验证的内容。** "测试通过" 是错误的（评估器无法运行测试）；"`SUPERGOAL_PHASE_DONE` 已为所有阶段打印" 是正确的。
+- **不要跨会话链式调用 `/goal` 命令。** 一次运行 = 一个 `/goal`。智能体在该会话内部循环。
+- **不要为了节省空间而跳过证据。** 文件没有字符预算——要详尽。

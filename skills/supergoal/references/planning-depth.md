@@ -1,73 +1,73 @@
-# Planning Depth — the bar to clear
+# 规划深度 — 必须跨越的门槛
 
-A plan deserves the "Super" prefix when, reading it cold, a competent engineer could:
+一份规划配得上 "Super" 前缀，当且仅当一个工程师拿到它就能：
 
-1. **Predict every file that will be created or touched.** Not exhaustively listed, but at the right granularity ("auth middleware in `lib/auth/`, new `/api/auth/*` routes, sign-in/up pages under `app/auth/`").
-2. **Name the top 3 things that could go wrong** and what we're doing about each.
-3. **Verify each phase independently** without reading the next one.
-4. **Tell you what "done" looks like** in measurable terms, not vibes.
+1. **预判每一个将被创建或修改的文件。** 不需要穷举，但粒度要对（"`lib/auth/` 中的认证中间件，新的 `/api/auth/*` 路由，`app/auth/` 下的登录/注册页面"）。
+2. **说出前 3 个可能出问题的地方** 以及每个问题的应对方案。
+3. **独立验证每个阶段** 无需阅读下一阶段的内容。
+4. **告诉你"完成"的标准** 是可衡量的，而不是"感觉对了"。
 
-If any of those four are weak, do more thinking before writing the roadmap.
+如果以上四条中有任何一条薄弱，在写路线图之前先想得更深。
 
-## Things to think about, by task type
+## 按任务类型思考的事项
 
-### Greenfield projects
-- Stack choice and **why** — not just "Next.js" but "Next.js because we need SSR for SEO and the team knows React"
-- Initial directory structure
-- What's deferred to later (auth, deployment, CI, monitoring) and why that's safe
-- First-run experience (`npm run dev` should work after phase 1)
+### 全新项目（Greenfield）
+- 技术栈选择及**原因** — 不是"Next.js"，而是"Next.js，因为我们需要 SSR 做 SEO，且团队熟悉 React"
+- 初始目录结构
+- 哪些功能延后（认证、部署、CI、监控）以及为什么延后是安全的
+- 首次运行体验（第一阶段后 `npm run dev` 应该能工作）
 
-### Brownfield features
-- What existing patterns/conventions the new code must match
-- What it shares with existing features (extract before adding?)
-- Migration story if data model changes
-- Backwards compatibility surface
+### 存量功能（Brownfield）
+- 新代码必须遵循哪些现有模式/约定
+- 与现有功能的共享部分（先提取再添加？）
+- 数据模型变更时的迁移方案
+- 向后兼容的边界
 
-### Bug fixes
-- The actual root cause, not just the symptom
-- What tests would have caught this (and should now exist)
-- Whether the fix needs to be applied in multiple places
-- Regression surface — what else uses this code path
+### Bug 修复
+- 真正的根因，而不只是症状
+- 哪些测试本可以捕获这个问题（现在应该存在）
+- 修复是否需要在多个地方应用
+- 回归风险 — 还有哪些代码路径使用这段代码
 
-### Refactors
-- The current pain (concrete, not abstract — "ChatRoom.tsx is 1400 lines and 4 people edited it last sprint")
-- The destination state
-- The intermediate states (each phase should leave the codebase in a buildable state)
-- What stays out of scope (resist the urge to clean up adjacent code)
+### 重构
+- 当前的痛点（具体的，不是抽象的 — "ChatRoom.tsx 有 1400 行，上个冲刺有 4 个人修改过它"）
+- 目标状态
+- 中间状态（每个阶段都应该让代码库保持在可构建状态）
+- 哪些不在范围内（克制住清理相邻代码的冲动）
 
-### UI work
-- Reference designs / inspiration — find or ask for them
-- Existing design tokens (colors, spacing, typography) — match, don't reinvent
-- Responsive breakpoints in scope
-- Accessibility: keyboard, screen reader, focus states, contrast
-- Empty / loading / error states (these are 60% of "polish")
+### UI 工作
+- 参考设计 / 灵感 — 找到或索要它们
+- 现有设计令牌（Design Token）（颜色、间距、字体）— 匹配，不要重新发明
+- 响应式断点是否在范围内
+- 可访问性：键盘、屏幕阅读器、焦点状态、对比度
+- 空态 / 加载态 / 错误态（这些占"打磨"工作的 60%）
 
-## Best practices research
+## 最佳实践研究
 
-Use Context7 (`mcp__claude_ai_Context7__resolve-library-id` → `query-docs`) for:
-- Library APIs the plan depends on (especially anything that's evolved recently — auth, payments, AI SDKs)
-- Framework patterns (RSC vs client components, server actions, etc.)
-- CLI tools and their flags
+使用 Context7（`mcp__claude_ai_Context7__resolve-library-id` → `query-docs`）来研究：
+- 规划所依赖的库 API（尤其是最近有变化的 — 认证、支付、AI SDK 等）
+- 框架模式（RSC vs 客户端组件、Server Actions 等）
+- CLI 工具及其参数
 
-Use WebSearch for:
-- Security patterns (auth, secrets, sanitization)
-- Industry conventions for the domain
-- Known pitfalls ("Stripe webhook idempotency", "Clerk middleware ordering")
+使用 WebSearch 来研究：
+- 安全模式（认证、密钥、输入净化）
+- 该领域的行业惯例
+- 已知陷阱（"Stripe webhook 幂等性"、"Clerk 中间件顺序"）
 
-Don't research what you already know cold. Don't ship a plan against a library you haven't checked the current shape of.
+不要研究你已经烂熟于心的内容。不要针对一个你没确认过当前形态的库出规划。
 
-## The risk list
+## 风险清单
 
-Three risks, ranked. For each:
-- **What could go wrong**
-- **How likely** (gut estimate is fine)
-- **What we're doing about it** (mitigation in the plan, or accepted risk with reason)
+三个风险，按优先级排序。每个风险包含：
+- **可能出什么问题**
+- **发生概率**（直觉估计即可）
+- **应对方案**（规划中的缓解措施，或接受风险的理由）
 
-If you can't name three plausible risks, the task is either too small for Supergoal or you haven't thought hard enough.
+如果你说不出三个合理的风险，要么这个任务太小不适合 Supergoal，要么你想得还不够深。
 
-## What this is NOT
+## 这不是什么
 
-- Not a 20-page design doc. THINKING.md should fit on 2 pages.
-- Not a UML diagram festival. Words and bullets are fine.
-- Not where you write code. Plan only.
-- Not where every assumption gets validated with the user. Most assumptions are fine to record and proceed.
+- 不是 20 页的设计文档。THINKING.md 应该控制在 2 页以内。
+- 不是 UML 图表大会。文字和 bullet 就够了。
+- 不是写代码的地方。只规划。
+- 不是每个假设都要向用户确认的地方。大多数假设记录下来然后继续推进即可。

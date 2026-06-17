@@ -1,40 +1,40 @@
-# State: {{TASK_TITLE}}
+# 状态：{{TASK_TITLE}}
 
-**Status:** PLANNING → IN_PROGRESS → COMPLETE
-**Current phase:** —
-**Started:** {{DATE}}
-**Last update:** {{DATE}}
-**Run root:** {{RUN_ROOT}}    <!-- this run's namespaced artifact dir under .supergoal/ (e.g. .supergoal/add-dark-mode-Ab3Kx9); isolates concurrent runs in the same working tree -->
-**Baseline ref:** {{BASELINE_SHA}}    <!-- HEAD sha captured at Stage 7 dispatch; the audit + cleanliness checks compare the COMPLETE working tree (committed + staged + unstaged + untracked) against it via repo-state.sh -->
+**状态：** 规划 → 进行中 → 完成
+**当前阶段：** —
+**开始时间：** {{DATE}}
+**最后更新：** {{DATE}}
+**运行根目录：** {{RUN_ROOT}}    <!-- 本次运行位于 .supergoal/ 下的命名空间产物目录（例如 .supergoal/add-dark-mode-Ab3Kx9）；在同一工作树中隔离并发运行 -->
+**基线引用：** {{BASELINE_SHA}}    <!-- 在阶段 7 调度时捕获的 HEAD sha；审计 + 整洁度检查通过 repo-state.sh 将完整工作树（已提交 + 已暂存 + 未暂存 + 未跟踪）与之对比 -->
 
 
-## Phase progress
+## 阶段进度
 
-| # | Phase | Status | Started | Completed | Notes |
-|---|-------|--------|---------|-----------|-------|
-| 1 | {{P1_NAME}} | pending | — | — | — |
-| 2 | {{P2_NAME}} | pending | — | — | — |
-| ... | ... | pending | — | — | — |
-| N | Polish & Harden | pending | — | — | — |
+| # | 阶段 | 状态 | 开始时间 | 完成时间 | 备注 |
+|---|------|------|---------|----------|------|
+| 1 | {{P1_NAME}} | 待处理 | — | — | — |
+| 2 | {{P2_NAME}} | 待处理 | — | — | — |
+| ... | ... | 待处理 | — | — | — |
+| N | 打磨与加固 | 待处理 | — | — | — |
 
-## Engineering check status
+## 工程检查状态
 
-Updated by each phase as it runs. Cleared at the start of the next phase, so this always reflects the **most recent** engineering check.
+由每个阶段运行时更新。在下一阶段开始时清除，因此这里始终反映**最新的**工程检查。
 
-- Build: —
-- Typecheck: —
-- Lint: —
-- Tests: —
+- 构建：—
+- 类型检查：—
+- 代码检查：—
+- 测试：—
 
-## Notable events
+## 重要事件
 
-Append-only log of anything noteworthy that happened during execution (assumption corrected mid-run, retry, manual intervention, etc.). Each phase writes a line here.
+执行过程中发生的任何值得注意的事件的仅追加日志（假设中途修正、重试、手动干预等）。每个阶段在这里写一行。
 
-- {{DATE}} — Plan locked, {{N}} phases.
+- {{DATE}} — 计划已锁定，共 {{N}} 个阶段。
 - ...
 
-## Failure log
+## 失败日志
 
-If a phase hits FAILURE_PROBE, record it here:
+如果阶段触发了 FAILURE_PROBE，记录在这里：
 
-- Phase {{N}} ({{NAME}}): {{WHAT_FAILED}} — {{WHAT_WAS_TRIED}} — {{NEXT_MOVE}}
+- 阶段 {{N}}（{{NAME}}）：{{WHAT_FAILED}} — {{WHAT_WAS_TRIED}} — {{NEXT_MOVE}}
