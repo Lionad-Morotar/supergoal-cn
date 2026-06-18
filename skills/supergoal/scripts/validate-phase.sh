@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# validate-phase.sh — verify a phase spec has the required structure
+# validate-phase.sh —— 验证阶段规范具有所需的结构
 #
-# Usage: validate-phase.sh <path-to-phase-spec.md>
+# 用法：validate-phase.sh <path-to-phase-spec.md>
 #
-# Exits 0 if the file has the required markers and sections.
-# Exits 1 with specific errors otherwise.
+# 如果文件具有必需的标记和章节，则退出 0。
+# 否则退出 1 并输出具体错误。
 
 set -uo pipefail
 
@@ -38,16 +38,16 @@ check_section() {
   fi
 }
 
-# Required markers
+# 必需标记
 check_marker "SUPERGOAL_PHASE_START" "phase-start marker"
 
-# Required sections
+# 必需章节
 check_section "Work"
 check_section "Acceptance criteria"
 check_section "Mandatory commands"
 check_section "Evidence required"
 
-# Sanity check: at least one criterion line
+# 合理性检查：至少有一条标准行
 crits=$(grep -cE '^[[:space:]]*-' "$f" || true)
 if [[ "$crits" -lt 3 ]]; then
   echo "⚠️  $f: only $crits bullet lines — acceptance criteria look thin" >&2

@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# claim-run.test.sh — fixture tests for scripts/claim-run.sh
+# claim-run.test.sh —— scripts/claim-run.sh 的夹具测试
 #
-# Proves the per-run namespacing primitive that fixes the concurrent-overwrite bug:
-# two `/supergoal` runs in the same working tree must never receive the same artifact
-# directory. The headline assertion is the RACE test — N simultaneous claims with an
-# identical slug must yield N distinct directories.
+# 验证修复并发覆盖 bug 的每次运行命名空间原语：
+# 同一工作树中的两个 `/supergoal` 运行绝不能收到相同的产物目录。
+#  headline assertion 是 RACE 测试 —— N 个具有相同标识的并发声明必须产生 N 个不同目录。
 #
-# Repo-only (not shipped in the plugin payload). Run from anywhere:
+# 仅限仓库内使用（不包含在插件载荷中）。可在任意位置运行：
 #   bash tests/claim-run.test.sh
-# Exits 0 if every assertion passes, 1 otherwise.
+# 如果每个断言都通过则退出 0，否则退出 1。
 
 set -u
 
@@ -25,7 +24,7 @@ fail=0
 ok() { pass=$((pass + 1)); printf '  \033[32m✓\033[0m %s\n' "$1"; }
 no() { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n      %s\n' "$1" "$2"; }
 
-# run <cmd...> -> sets OUT (stdout only) and RC (exit code)
+# run <cmd...> -> 设置 OUT（仅 stdout）和 RC（退出码）
 run() { OUT="$("$@" 2>/dev/null)"; RC=$?; }
 
 assert_rc()       { if [ "$2" = "$RC" ]; then ok "$1"; else no "$1" "expected exit $2 got $RC (out: $OUT)"; fi; }
@@ -33,7 +32,7 @@ assert_contains() { case "$3" in *"$2"*) ok "$1";; *) no "$1" "[$3] missing subs
 assert_missing()  { case "$3" in *"$2"*) no "$1" "[$3] unexpectedly contains [$2]";; *) ok "$1";; esac; }
 assert_true()     { if [ "$2" -eq 1 ] 2>/dev/null || [ "$2" = "true" ]; then ok "$1"; else no "$1" "$3"; fi; }
 
-# Each test runs in its own throwaway working directory so the repo is never touched.
+# 每个测试在自己的一次性工作目录中运行，因此不会触碰本仓库。
 new_workdir() { mktemp -d; }
 
 echo "claim-run.test.sh — fixtures for $CR"
@@ -75,15 +74,15 @@ while [ "$i" -le "$N" ]; do
   i=$((i + 1))
 done
 wait
-# Collect every claimed path; count the distinct, non-empty ones.
-distinct="$(cat "$outdir"/* 2>/dev/null | grep -c . )"   # total lines emitted
+# 收集每个声明的路径；统计不同的非空路径数。
+distinct="$(cat "$outdir"/* 2>/dev/null | grep -c . )"   # 发出的总行数
 unique="$(cat "$outdir"/* 2>/dev/null | sort -u | grep -c . )"
 if [ "$distinct" = "$N" ] && [ "$unique" = "$N" ]; then
   ok "$N concurrent claims produced $N unique dirs (no collision)"
 else
   no "$N concurrent claims produced $N unique dirs" "emitted=$distinct unique=$unique (want $N/$N)"
 fi
-# Every claimed path must be a real directory.
+# 每个声明的路径必须是真实目录。
 missing=0
 while IFS= read -r p; do
   [ -n "$p" ] || continue
@@ -108,7 +107,7 @@ w="$(new_workdir)"; cd "$w" || exit 1
 run bash "$CR" '../../etc/passwd && rm -rf /  !!!'
 assert_rc "garbage task still claims a dir" 0
 assert_contains "result stays under .supergoal/" ".supergoal/" "$OUT"
-# The slug portion (basename) must not contain path separators or spaces.
+# 标识部分（basename）不能包含路径分隔符或空格。
 b="$(basename "$OUT")"
 assert_missing "no slash escapes into the dir name" "/" "$b"
 case "$b" in *" "*) no "no space in dir name" "[$b]";; *) ok "no space in dir name";; esac

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# detect-env.sh — environment recon for greenfield Supergoal runs
-# Writes markdown to stdout.
+# detect-env.sh —— 绿地 Supergoal 运行的环境侦察
+# 向 stdout 写入 markdown。
 
 set -uo pipefail
 

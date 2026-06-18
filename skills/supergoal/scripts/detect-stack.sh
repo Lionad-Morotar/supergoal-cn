@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# detect-stack.sh — identify language, package manager, framework, build/test/lint commands
-# Writes a compact markdown summary to stdout for the planning context.
+# detect-stack.sh —— 识别语言、包管理器、框架、构建/测试/检查命令
+# 向规划上下文输出紧凑的 markdown 摘要。
 
 set -uo pipefail
 
@@ -9,7 +9,7 @@ echo
 echo "_Generated $(date '+%Y-%m-%d %H:%M:%S')_"
 echo
 
-# --- Language / framework signals ---
+# --- 语言 / 框架信号 ---
 echo "## Language signals"
 
 if [[ -f package.json ]]; then
@@ -22,7 +22,7 @@ if [[ -f package.json ]]; then
     if [[ -n "$deps" ]]; then
       echo "  - Top dependencies: $(echo "$deps" | head -15 | tr '\n' ',' | sed 's/,$//' | sed 's/,/, /g')"
     fi
-    # framework detection
+    # 框架检测
     for fw in next react vue svelte solid astro nuxt remix express fastify nestjs hono; do
       if echo "$deps" | grep -qx "$fw"; then
         echo "  - Framework: **$fw**"
@@ -56,7 +56,7 @@ fi
 
 echo
 
-# --- Package manager ---
+# --- 包管理器 ---
 echo "## Package manager"
 if [[ -f pnpm-lock.yaml ]]; then
   echo "- **pnpm** (pnpm-lock.yaml)"
@@ -81,11 +81,11 @@ else
 fi
 echo
 
-# --- Scripts / commands ---
+# --- 脚本 / 命令 ---
 echo "## Likely commands"
 if [[ -f package.json ]] && command -v jq >/dev/null 2>&1; then
   echo "From package.json scripts:"
-  jq -r '.scripts // {} | to_entries[] | "- `\(.key)` → `\(.value)`"' package.json 2>/dev/null | head -25
+  jq -r '.scripts // {} | to_entries[] | "- \`\(.key)\` → \`\(.value)\`"' package.json 2>/dev/null | head -25
 fi
 if [[ -f Makefile ]]; then
   echo
@@ -109,7 +109,7 @@ else
 fi
 echo
 
-# --- Test / lint heuristics ---
+# --- 测试 / 检查启发式 ---
 echo "## Test / lint heuristics"
 if [[ -f package.json ]] && command -v jq >/dev/null 2>&1; then
   scripts=$(jq -r '.scripts // {} | keys[]' package.json 2>/dev/null)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# summarize-repo.sh — compressed repo map for planning context
-# Writes markdown to stdout.
+# summarize-repo.sh —— 用于规划上下文的压缩仓库地图
+# 向 stdout 写入 markdown。
 
 set -uo pipefail
 
@@ -9,14 +9,14 @@ echo
 echo "_Generated $(date '+%Y-%m-%d %H:%M:%S')_"
 echo
 
-# --- High level shape ---
+# --- 顶层结构 ---
 echo "## Top-level layout"
 ls -A1 2>/dev/null | grep -v "^\." | head -40 | sed 's/^/- /'
 echo
 
-# --- Source dirs ---
+# --- 源码目录 ---
 echo "## Source directories (depth 2)"
-# Show directories under common source roots
+# 显示常见源码根下的目录
 for root in src app lib pages components server api packages apps; do
   if [[ -d "$root" ]]; then
     echo "### \`$root/\`"
@@ -25,7 +25,7 @@ for root in src app lib pages components server api packages apps; do
   fi
 done
 
-# --- File counts by extension (top extensions only) ---
+# --- 按扩展名统计文件数（仅前若干） ---
 echo "## File counts (top extensions)"
 if [[ -d .git ]]; then
   git ls-files 2>/dev/null | awk -F. 'NF>1 {ext=$NF; if(length(ext)<=6) c[ext]++} END {for(e in c) print c[e], e}' | sort -rn | head -10 | awk '{print "- `."$2"`: "$1" files"}'
@@ -34,7 +34,7 @@ else
 fi
 echo
 
-# --- Largest source files (signal of complexity hotspots) ---
+# --- 最大的源文件（复杂度热点信号） ---
 echo "## Largest source files (top 15 by line count)"
 if [[ -d .git ]]; then
   git ls-files 2>/dev/null | grep -Ev '\.(json|lock|yaml|yml|md|svg|png|jpg|jpeg|gif|webp|woff2?|ttf|otf|map|min\.js|min\.css)$' | while read -r f; do
@@ -43,7 +43,7 @@ if [[ -d .git ]]; then
 fi
 echo
 
-# --- Tests presence ---
+# --- 测试存在性 ---
 echo "## Test surface"
 test_count=0
 for pat in 'test' 'tests' '__tests__' 'spec' 'specs'; do
@@ -57,7 +57,7 @@ test_files=$(find . -type f \( -name '*.test.*' -o -name '*.spec.*' -o -name 'te
 echo "- Test files (by name pattern): $test_files"
 echo
 
-# --- Config & infra files ---
+# --- 配置与基础设施文件 ---
 echo "## Notable config / infra"
 for f in tsconfig.json next.config.* vite.config.* webpack.config.* tailwind.config.* postcss.config.* eslint.config.* .eslintrc.* prettier.config.* .prettierrc* jest.config.* vitest.config.* playwright.config.* cypress.config.* drizzle.config.* prisma/schema.prisma schema.prisma turbo.json nx.json lerna.json pnpm-workspace.yaml docker-compose.* Dockerfile* .github/workflows .gitlab-ci.yml fly.toml vercel.json netlify.toml wrangler.toml; do
   for match in $f; do
@@ -66,7 +66,7 @@ for f in tsconfig.json next.config.* vite.config.* webpack.config.* tailwind.con
 done | sort -u
 echo
 
-# --- Recent activity (signal of where things are in flux) ---
+# --- 近期活动（变化热点的信号） ---
 echo "## Recent activity (last 10 commits)"
 if [[ -d .git ]]; then
   git log --no-merges --pretty=format:"- \`%h\` %ad %s" --date=short -10 2>/dev/null

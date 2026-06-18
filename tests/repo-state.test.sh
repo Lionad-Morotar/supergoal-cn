@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# repo-state.test.sh — fixture tests for scripts/repo-state.sh
+# repo-state.test.sh —— scripts/repo-state.sh 的夹具测试
 #
-# Exercises the canonical "complete working-tree state vs baseline" comparison
-# (see references/repo-state-comparison.md) against throwaway git repositories,
-# one per scenario. Proves the audit/cleanliness logic sees committed, staged,
-# unstaged, deleted, and untracked work — not just commits — and degrades
-# safely when the baseline is missing/invalid.
+# 在一次性 git 仓库中（每个场景一个）演练规范的“完整工作树状态 vs 基线”比较
+# （参见 references/repo-state-comparison.md）。证明审计/整洁度逻辑能看到
+# 已提交、已暂存、未暂存、已删除和未跟踪的工作 —— 而不仅仅是提交 ——
+# 并在基线缺失/无效时安全降级。
 #
-# Repo-only (not shipped in the plugin payload). Run from anywhere:
+# 仅限仓库内使用（不包含在插件载荷中）。可在任意位置运行：
 #   bash tests/repo-state.test.sh
-# Exits 0 if every assertion passes, 1 otherwise.
+# 如果每个断言都通过则退出 0，否则退出 1。
 
 set -u
 
@@ -26,7 +25,7 @@ fail=0
 ok()  { pass=$((pass + 1)); printf '  \033[32m✓\033[0m %s\n' "$1"; }
 no()  { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n      %s\n' "$1" "$2"; }
 
-# run <cmd...> -> sets OUT (stdout+stderr) and RC (exit code)
+# run <cmd...> -> 设置 OUT（stdout+stderr）和 RC（退出码）
 run() { OUT="$("$@" 2>&1)"; RC=$?; }
 
 assert_eq()       { if [ "$2" = "$3" ]; then ok "$1"; else no "$1" "expected [$2] got [$3]"; fi; }
@@ -34,7 +33,7 @@ assert_rc()       { if [ "$2" = "$RC" ]; then ok "$1"; else no "$1" "expected ex
 assert_contains() { case "$3" in *"$2"*) ok "$1";; *) no "$1" "[$3] missing substring [$2]";; esac; }
 assert_missing()  { case "$3" in *"$2"*) no "$1" "[$3] unexpectedly contains [$2]";; *) ok "$1";; esac; }
 
-# mk_repo -> prints path to a fresh repo whose baseline commit holds:
+# mk_repo -> 打印新仓库路径，其基线提交包含：
 #   keep.txt, src/existing.ts, "dir with space/old file.ts"
 mk_repo() {
   local d
@@ -45,7 +44,7 @@ mk_repo() {
     git config user.email t@example.com
     git config user.name tester
     git config commit.gpgsign false
-    git config core.autocrlf false   # deterministic line endings inside the fixture
+    git config core.autocrlf false   # 夹具内部使用确定的行尾
     git config core.safecrlf false
     mkdir -p src "dir with space"
     printf 'baseline\n' > keep.txt
@@ -78,7 +77,7 @@ cd "$REPO_ROOT"; cleanup "$d"
 # ---------------------------------------------------------------------------
 echo "[2] Modified tracked file, NOT committed (the core bug)"
 d="$(mk_repo)"; b="$(base_of "$d")"; cd "$d" || exit 1
-printf 'console.log("dbg")\n' >> src/existing.ts          # unstaged modification + a debug print
+printf 'console.log("dbg")\n' >> src/existing.ts          # 未暂存修改 + 一个调试打印
 run "$RS" deliverable "$b" src/existing.ts
 assert_rc  "modified-uncommitted -> present (exit 0)" 0
 assert_contains "evidence proves a real diff (not exists-only)" "changed vs baseline" "$OUT"
@@ -138,8 +137,8 @@ cd "$REPO_ROOT"; cleanup "$d"
 # ---------------------------------------------------------------------------
 echo "[7] Paths containing spaces"
 d="$(mk_repo)"; b="$(base_of "$d")"; cd "$d" || exit 1
-printf 'new\n' > "dir with space/new file.ts"            # untracked, spaced
-printf 'edit\n' >> "dir with space/old file.ts"          # modified tracked, spaced
+printf 'new\n' > "dir with space/new file.ts"            # 未跟踪，含空格
+printf 'edit\n' >> "dir with space/old file.ts"          # 已修改的跟踪文件，含空格
 run "$RS" deliverable "$b" "dir with space/new file.ts"
 assert_rc  "spaced untracked path -> present" 0
 assert_contains "spaced untracked flagged untracked" "untracked" "$OUT"
@@ -154,17 +153,17 @@ cd "$REPO_ROOT"; cleanup "$d"
 echo "[8] Invalid / unavailable baseline (graceful filesystem fallback)"
 d="$(mk_repo)"; cd "$d" || exit 1
 printf 'x\n' > src/fallback.ts
-# 8a: literal sentinel from a non-git run
+# 8a: 来自非 git 运行的字面哨兵
 run "$RS" deliverable "no-git" src/fallback.ts
 assert_rc  "no-git sentinel, file exists -> present" 0
 assert_contains "fallback notes baseline unavailable" "baseline unavailable" "$OUT"
 run "$RS" deliverable "no-git" src/ghost.ts
 assert_rc  "no-git sentinel, file absent -> missing" 1
-# 8b: a syntactically-valid sha that doesn't exist in this repo
+# 8b: 语法有效但在此仓库中不存在的 sha
 run "$RS" deliverable "0000000000000000000000000000000000000000" src/existing.ts
 assert_rc  "bogus sha, file exists -> present (no crash)" 0
 assert_contains "bogus sha falls back" "baseline unavailable" "$OUT"
-# 8c: running outside any git repo at all
+# 8c: 完全在 git 仓库外运行
 od="$(mktemp -d)"; cd "$od" || exit 1
 printf 'hi\n' > here.txt
 run "$RS" deliverable "$(printf 'deadbeef')" here.txt
@@ -185,10 +184,10 @@ if [ -f "$ga" ]; then
 else
   no ".gitattributes present" "$ga not found"
 fi
-# The attribute must actually resolve to eol=lf for a real script...
+# 该属性必须对真实脚本实际解析为 eol=lf...
 run git -C "$REPO_ROOT" check-attr eol -- skills/supergoal/scripts/repo-state.sh
 assert_contains "git resolves repo-state.sh eol attr to lf" "eol: lf" "$OUT"
-# ...and no shell script may carry CR bytes in the working tree.
+# ...且工作树中没有任何 shell 脚本携带 CR 字节。
 crlf_hits=""
 while IFS= read -r f; do
   if LC_ALL=C grep -qU $'\r' "$f" 2>/dev/null; then crlf_hits="$crlf_hits $f"; fi
@@ -204,7 +203,7 @@ echo "[10] .gitignore'd file (excluded from untracked detection by --exclude-sta
 d="$(mk_repo)"; b="$(base_of "$d")"; cd "$d" || exit 1
 printf 'ignored/\n' > .gitignore
 git add .gitignore && git commit -qm gitignore
-b="$(base_of "$d")"   # rebase baseline past the .gitignore commit
+b="$(base_of "$d")"   # 将基线重新定位到 .gitignore 提交之后
 mkdir -p ignored
 printf 'export const ig = 1\nconsole.log("ignored debug")\n' > ignored/artifact.ts
 run "$RS" deliverable "$b" ignored/artifact.ts
